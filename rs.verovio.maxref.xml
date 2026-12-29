@@ -1,0 +1,658 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<?xml-stylesheet href="./_c74_ref.xsl" type="text/xsl"?>
+
+<c74object name="rs.verovio" module="max" category="UI">
+	<digest>
+		Engrave and display music notation
+	</digest>
+
+	<description>
+		<o>rs.verovio</o> engraves music notation with the Verovio engraver and displays it as pages, with scrollbars, a zoom slider, a playback cursor that highlights the sounding notes, and clickable notes. It reads MusicXML files (also compressed <i>.mxl</i>), MEI, ABC and Plaine &amp; Easie files, including quarter tones, nested tuplets and changing meters. Scores can also be built note by note with messages (clefs, key and time signatures, chords, rests, tuplets, ties, slurs, articulations, dynamics and text), or recorded live from a MIDI keyboard, quantized and drawn while you play, and saved as MusicXML for other notation programs. The notes can be spaced in proportion to their durations. Scores can be exported as PDF. Engraving runs on a background thread, so the patcher stays responsive while a large score is laid out. Requires macOS 13.3 or later.
+	</description>
+
+	<!--METADATA-->
+	<metadatalist>
+		<metadata name="author">Roby Steinmetzer</metadata>
+		<metadata name="tag">UI</metadata>
+		<metadata name="tag">Notation</metadata>
+		<metadata name="tag">Score</metadata>
+		<metadata name="tag">MusicXML</metadata>
+		<metadata name="tag">MEI</metadata>
+		<metadata name="tag">MIDI</metadata>
+	</metadatalist>
+
+	<!--INLETS-->
+	<inletlist>
+		<inlet id="0" type="message">
+			<digest>
+				Messages and attributes
+			</digest>
+			<description>
+				Accepts the file messages (<m>read</m>, <m>write</m>, <m>exportpdf</m>, <m>clear</m>), the view messages (<m>page</m>, <m>scroll</m>), the playback messages (<m>cursor</m>, <m>cursorms</m>, <m>select</m>, <m>dump</m>), the note entry messages (<m>newscore</m>, <m>clef</m>, <m>keysig</m>, <m>time</m>, <m>note</m>, <m>rest</m>, <m>text</m>, <m>undo</m>, <m>deletelast</m>), the recording messages (<m>record</m>, <m>midi</m>, <m>list</m>) and attribute messages
+			</description>
+		</inlet>
+	</inletlist>
+
+	<!--OUTLETS-->
+	<outletlist>
+		<outlet id="0" type="message">
+			<digest>
+				Clicks, note data, score information and results
+			</digest>
+			<description>
+				Sends <m>click note</m> &lt;key&gt; &lt;pitch&gt; &lt;onset&gt; &lt;duration&gt; &lt;part&gt; &lt;index&gt;, <m>click rest</m> &lt;onset&gt; &lt;duration&gt; &lt;part&gt; &lt;index&gt; or <m>click none</m> when the score is clicked; <m>note</m> ... for each note and then <m>dump</m> after <m>dump</m>; <m>pages</m> &lt;n&gt;, <m>systems</m> &lt;n&gt; and <m>length</m> &lt;quarters&gt; after each engraving; <m>tempi</m> &lt;quarters&gt; &lt;qpm&gt; ... after reading a score with tempo markings; <m>record</m> 1 when recording starts and <m>record</m> 0 &lt;notes&gt; when it stops; <m>read</m>, <m>write</m> and <m>exportpdf</m> &lt;path&gt; &lt;0/1&gt; as the results of those messages; and <m>error</m> &lt;text&gt; when a file or a score cannot be engraved. Onsets and durations are in quarter notes from the start of the score, keys are MIDI note numbers (a float such as 60.5 for a quarter tone), pitches are names such as <i>Bb2</i> or <i>F#4</i> with <i>q</i> for a quarter tone up and <i>d</i> for a quarter tone down (<i>Cq4</i>, <i>Bd3</i>, <i>F#q4</i>), parts count from 1 (the top staff), and the index identifies the note or rest for <m>select</m>
+			</description>
+		</outlet>
+	</outletlist>
+
+	<!--ARGUMENTS-->
+	<objarglist />
+
+	<!--MESSAGES-->
+	<methodlist>
+		<!-- Files -->
+
+		<method name="read">
+			<arglist>
+				<arg name="file" optional="1" type="symbol" />
+			</arglist>
+			<digest>
+				Open a score file
+			</digest>
+			<description>
+				Opens a MusicXML file (<i>.xml</i>, <i>.musicxml</i>, or compressed <i>.mxl</i>), an MEI file, an ABC file or a Plaine &amp; Easie file, looked up in the search path (a full path works too). Without a file, a file dialog asks for one. The full path is stored in the <at>file</at> attribute, so the score reopens with the patcher. When the engraver has parsed the file, <m>read</m> &lt;path&gt; 1 is sent out the outlet; <m>read</m> &lt;path&gt; 0 when it was not found or could not be read. Tempo markings are read for <m>cursorms</m> and sent as <m>tempi</m>
+			</description>
+		</method>
+
+		<method name="write">
+			<arglist>
+				<arg name="file" optional="1" type="symbol" />
+			</arglist>
+			<digest>
+				Save the built score as MusicXML
+			</digest>
+			<description>
+				Saves the score built with note entry messages or recorded as a MusicXML file, marks, dynamics and text included, which notation programs can open. The last bar is completed with rests. Without a file, a save dialog asks for one; a bare file name is saved in Max's default folder; a full path is used as it is. <m>read</m> shows the file again, but note entry messages continue the object's own built score, not the one read. Sends <m>write</m> &lt;path&gt; &lt;0/1&gt; out the outlet
+			</description>
+		</method>
+		<method name="exportpdf">
+			<arglist>
+				<arg name="file" optional="1" type="symbol" />
+			</arglist>
+			<digest>
+				Export the score as PDF
+			</digest>
+			<description>
+				Engraves the current score on A4 pages with a 5.5 mm staff and writes it as a PDF file. Without a file, a save dialog asks for one; a bare file name is saved in Max's default folder. Sends <m>exportpdf</m> &lt;path&gt; &lt;0/1&gt; out the outlet when done
+			</description>
+		</method>
+
+		<method name="clear">
+			<arglist />
+			<digest>
+				Remove the score
+			</digest>
+			<description>
+				Empties the display and the <at>file</at> attribute and scrolls back to the top
+			</description>
+		</method>
+
+		<!-- View -->
+
+		<method name="page">
+			<arglist>
+				<arg name="page" optional="0" type="int" />
+			</arglist>
+			<digest>
+				Scroll to a page
+			</digest>
+			<description>
+				Scrolls so the top of the page (counted from 1) is at the top of the view. Values beyond the last page show the last page
+			</description>
+		</method>
+
+		<method name="scroll">
+			<arglist>
+				<arg name="x" optional="1" type="float" />
+				<arg name="y" optional="0" type="float" />
+			</arglist>
+			<digest>
+				Scroll to a position (pixels)
+			</digest>
+			<description>
+				<m>scroll</m> &lt;y&gt; scrolls vertically, <m>scroll</m> &lt;x&gt; &lt;y&gt; in both directions. Positions are in pixels of the magnified score from its top left corner, limited to the scrollable range
+			</description>
+		</method>
+
+		<!-- Playback -->
+
+		<method name="cursor">
+			<arglist>
+				<arg name="position" optional="0" type="float" />
+			</arglist>
+			<digest>
+				Set the playback cursor (quarters)
+			</digest>
+			<description>
+				Moves the playback cursor to a position in quarter notes from the start of the score. The cursor is a vertical line through the system at that time, moving linearly between note onsets. With <at>highlight</at>, the notes sounding at that time are drawn in <at>highlightcolor</at>; with <at>follow</at>, the view scrolls to keep the cursor visible. A negative value hides the cursor
+			</description>
+		</method>
+
+		<method name="cursorms">
+			<arglist>
+				<arg name="time" optional="0" type="float" />
+			</arglist>
+			<digest>
+				Set the playback cursor (milliseconds)
+			</digest>
+			<description>
+				Moves the playback cursor to a time in milliseconds from the start of the score. With <at>scoretempo</at> on, the time follows the tempo markings of the score, with <at>tempo</at> before the first marking and for scores without any. With <at>scoretempo</at> off, <at>tempo</at> applies throughout. A negative value hides the cursor
+			</description>
+		</method>
+
+		<method name="select">
+			<arglist>
+				<arg name="index" optional="0" type="int" />
+			</arglist>
+			<digest>
+				Mark a note as clicked
+			</digest>
+			<description>
+				Draws the note or rest with this index (as sent by <m>click</m> and <m>dump</m>) in <at>selectioncolor</at>, as if it had been clicked. Nothing is sent out. -1 clears the selection
+			</description>
+		</method>
+
+		<method name="dump">
+			<arglist />
+			<digest>
+				Output every note
+			</digest>
+			<description>
+				Sends <m>note</m> &lt;key&gt; &lt;pitch&gt; &lt;onset&gt; &lt;duration&gt; &lt;part&gt; &lt;index&gt; for each note of the score, in order of time, then <m>dump</m>. Onsets and durations are in quarter notes; a note's duration includes the notes tied to it
+			</description>
+		</method>
+
+		<method name="newscore">
+			<arglist>
+				<arg name="parts" optional="1" type="int" />
+			</arglist>
+			<digest>
+				Start an empty score
+			</digest>
+			<description>
+				Starts an empty built score with this many parts (staves, default 1, at most 16), with no time signature, barlines or key signature. Parts are numbered from 1, the top staff. Part 2 of a two-part score has a bass clef, every other part a treble clef; two parts are joined by a brace, more by a bracket. Can be undone with <m>undo</m>
+			</description>
+		</method>
+		<method name="clef">
+			<arglist>
+				<arg name="part" optional="0" type="int" />
+				<arg name="clef" optional="0" type="symbol" />
+			</arglist>
+			<digest>
+				Set a part's clef
+			</digest>
+			<description>
+				Sets the clef of a part: <i>treble</i> (or <i>g</i>, <i>violin</i>), <i>bass</i> (or <i>f</i>), <i>alto</i> (or <i>c</i>, <i>viola</i>), <i>tenor</i>, <i>soprano</i>, <i>percussion</i> or <i>neutral</i>
+			</description>
+		</method>
+		<method name="keysig">
+			<arglist>
+				<arg name="fifths" optional="0" type="int" />
+			</arglist>
+			<digest>
+				Set the key signature
+			</digest>
+			<description>
+				Sets the key signature for all parts as a number of sharps (1 to 7) or flats (-1 to -7); 0 is none. MIDI keys in <m>note</m> are spelled with flats in flat keys and with sharps otherwise
+			</description>
+		</method>
+		<method name="time">
+			<arglist>
+				<arg name="beats" optional="0" type="int" />
+				<arg name="unit" optional="1" type="int" />
+			</arglist>
+			<digest>
+				Set the time signature
+			</digest>
+			<description>
+				Sets the time signature, e.g. <m>time 3 4</m> or <m>time 6 8</m> (unit default 4). Barlines follow it. Units such as 12 or 20 work too (<m>time 4 12</m>). <m>time 0</m> removes the time signature and the barlines; every altered note then shows its accidental
+			</description>
+		</method>
+		<method name="note">
+			<arglist>
+				<arg name="part" optional="0" type="int" />
+				<arg name="duration" optional="0" type="list" />
+				<arg name="pitches" optional="0" type="list" />
+				<arg name="marks" optional="1" type="list" />
+			</arglist>
+			<digest>
+				Add a note or chord
+			</digest>
+			<description>
+				Adds a note, or a chord of up to 16 pitches, at the end of a part. The duration is a fraction of a whole note (<i>1/4</i>, <i>3/8</i>), dotted with trailing dots (<i>1/4.</i>, <i>1/2..</i>), a tuplet value such as <i>1/12</i> (triplet eighth), <i>1/20</i> (quintuplet sixteenth) or <i>1/28</i> (septuplet sixteenth), or a number of quarter notes. Tuplets get their brackets and numbers by themselves. Pitches are names (<i>C4</i>, <i>F#4</i>, <i>Bb3</i>, <i>Cx4</i>, <i>Ebb5</i>; C4 is middle C), with <i>q</i> before the octave for a quarter tone up and <i>d</i> for a quarter tone down (<i>Cq4</i>, <i>F#q4</i>, <i>Bd3</i>), or MIDI keys (<i>60.5</i> is a quarter tone above middle C). Notes crossing a barline are split and tied; eighths and shorter are beamed by beat. Marks may follow the pitches in any order:
+				<br/>• <i>staccato</i> or <i>.</i>, <i>staccatissimo</i> or <i>wedge</i>, <i>tenuto</i> or <i>-</i>, <i>accent</i> or <i>&gt;</i>, <i>marcato</i> or <i>^</i>
+				<br/>• <i>tie</i> or <i>~</i>: ties to the same pitches in the part's next note
+				<br/>• <i>(</i> or <i>slur</i> starts a slur at this note; <i>)</i> or <i>endslur</i> ends it
+				<br/>• dynamics such as <i>ppp</i>, <i>p</i>, <i>mp</i>, <i>mf</i>, <i>f</i>, <i>fff</i>, <i>sfz</i>, <i>fp</i>, <i>rfz</i>, drawn below the staff
+				<br/>Example: <m>note 1 1/4 F4 A4 mf (</m>
+			</description>
+		</method>
+		<method name="rest">
+			<arglist>
+				<arg name="part" optional="0" type="int" />
+				<arg name="duration" optional="0" type="list" />
+				<arg name="marks" optional="1" type="list" />
+			</arglist>
+			<digest>
+				Add a rest
+			</digest>
+			<description>
+				Adds a rest at the end of a part, with durations as in <m>note</m>. A rest that fills a whole bar alone is drawn as a centered whole rest. Dynamics may follow
+			</description>
+		</method>
+		<method name="text">
+			<arglist>
+				<arg name="part" optional="0" type="int" />
+				<arg name="placement" optional="1" type="symbol" />
+				<arg name="words" optional="0" type="list" />
+			</arglist>
+			<digest>
+				Add text to the last note
+			</digest>
+			<description>
+				Writes text such as <i>rit.</i> or <i>dolce</i> at the part's last note or rest, <i>below</i> the staff (default) or <i>above</i> it. Example: <m>text 1 above rit.</m>
+			</description>
+		</method>
+		<method name="undo">
+			<arglist />
+			<digest>
+				Take back the last note entry message
+			</digest>
+			<description>
+				Takes back the last note entry message (<m>note</m>, <m>rest</m>, <m>text</m>, <m>clef</m>, <m>keysig</m>, <m>time</m>), repeatedly back to the last <m>newscore</m>. Undoing a <m>newscore</m> brings back the score before it (one score back)
+			</description>
+		</method>
+		<method name="deletelast">
+			<arglist>
+				<arg name="part" optional="1" type="int" />
+			</arglist>
+			<digest>
+				Remove a part's last note or rest
+			</digest>
+			<description>
+				Removes the last note or rest of a part (default part 1), and text attached after it. It cannot itself be undone
+			</description>
+		</method>
+		<method name="record">
+			<arglist>
+				<arg name="on" optional="0" type="int" />
+			</arglist>
+			<digest>
+				Record played notes
+			</digest>
+			<description>
+				<m>record 1</m> starts recording <m>midi</m> notes after the end of the built score (at the start of an empty one). With <at>recordwait</at> on, time starts at the first note played; otherwise at <m>record 1</m>, so a metronome started by the same message lines up with the bars. While recording, the score is shown with what has been played so far, quantized to <at>quantize</at> at <at>tempo</at>: held notes grow as they are held, every part runs on with rests up to the present, and the playback cursor marks the present (with <at>follow</at>, the view scrolls along). <m>record 0</m> releases held notes and adds the take to the built score as one change, which <m>undo</m> takes back whole. Sends <m>record 1</m>, and <m>record 0</m> &lt;number of notes&gt;
+			</description>
+		</method>
+		<method name="midi">
+			<arglist>
+				<arg name="key" optional="0" type="int" />
+				<arg name="velocity" optional="0" type="int" />
+				<arg name="part" optional="1" type="int" />
+			</arglist>
+			<digest>
+				A played note
+			</digest>
+			<description>
+				A note-on (velocity above 0) or note-off (velocity 0) of a MIDI key, recorded while <m>record</m> is on and ignored otherwise. Without a part, keys below <at>split</at> go to part 2 when the score has two parts or more, the others to part 1. A part (from 1) sends the note there instead, e.g. by MIDI channel. Keys are spelled with flats in flat keys, sharps otherwise. A key struck again while still held ends the held note
+			</description>
+		</method>
+		<method name="list">
+			<arglist>
+				<arg name="key" optional="0" type="int" />
+				<arg name="velocity" optional="0" type="int" />
+				<arg name="part" optional="1" type="int" />
+			</arglist>
+			<digest>
+				Same as midi
+			</digest>
+			<description>
+				A list of key, velocity and optional part is treated as <m>midi</m>, so <o>notein</o> or <o>kslider</o> can be connected through <o>pack</o>
+			</description>
+		</method>
+	</methodlist>
+
+	<!--ATTRIBUTES-->
+	<attributelist>
+		<!-- Score -->
+
+		<attribute name="file" get="1" set="1" type="symbol" size="1">
+			<digest>
+				Score file
+			</digest>
+			<description>
+				The full path of the file shown, set by <m>read</m>. Saved with the patcher, so the score is read again when it opens. Setting it reads the file
+			</description>
+		</attribute>
+
+		<attribute name="scale" get="1" set="1" type="float" size="1">
+			<digest>
+				Engraving size
+			</digest>
+			<description>
+				The size of the staff relative to the box (0.25 to 8, default 1.5). Changing it engraves the score again, so the systems are wrapped anew. Use <at>zoom</at> to magnify without re-engraving
+			</description>
+		</attribute>
+
+		<attribute name="zoom" get="1" set="1" type="float" size="1">
+			<digest>
+				Magnification (0-1)
+			</digest>
+			<description>
+				Magnifies the engraved pages without engraving them again, from 1x (0) up to 8x (1). Zooming keeps the point at the centre of the view (or under the mouse) in place. Set by the zoom slider and by option + mouse wheel
+			</description>
+		</attribute>
+
+		<attribute name="wrap" get="1" set="1" type="int" size="1">
+			<digest>
+				Wrap systems to the box width
+			</digest>
+			<description>
+				When on (default), systems are broken to fit the width of the box and the score is engraved again when the box is resized. When off, the whole score is engraved as one long system and the view scrolls horizontally
+			</description>
+		</attribute>
+
+		<attribute name="spacing" get="1" set="1" type="float" size="1">
+			<digest>
+				Note spacing (1 = proportional)
+			</digest>
+			<description>
+				How much wider a long note is than a short one, from 0 (all alike) to 1 (width proportional to duration, as in time-space notation). The default is 0.6, conventional spacing. Proportional spacing works best with <at>wrap</at> off, since wrapped systems are stretched to the box width one by one
+			</description>
+		</attribute>
+
+		<attribute name="font" get="1" set="1" type="symbol" size="1">
+			<digest>
+				Music font
+			</digest>
+			<description>
+				The music font: <i>Leipzig</i> (default) or <i>Bravura</i>
+			</description>
+		</attribute>
+
+		<attribute name="header" get="1" set="1" type="int" size="1">
+			<digest>
+				Show title and composer
+			</digest>
+			<description>
+				When on, the title, composer and similar texts of the file are shown above the first system. Off by default
+			</description>
+		</attribute>
+
+		<!-- Playback -->
+
+		<attribute name="tempo" get="1" set="1" type="float" size="1">
+			<digest>
+				Tempo for cursorms (quarters per minute)
+			</digest>
+			<description>
+				The tempo used by <m>cursorms</m> to turn milliseconds into quarter notes (default 120). With <at>scoretempo</at> it applies only before the score's first tempo marking and to scores without any
+			</description>
+		</attribute>
+
+		<attribute name="scoretempo" get="1" set="1" type="int" size="1">
+			<digest>
+				Follow the score's tempo markings
+			</digest>
+			<description>
+				When on (default), <m>cursorms</m> follows the tempo markings of the score. Repeats are not unfolded
+			</description>
+		</attribute>
+
+		<attribute name="quantize" get="1" set="1" type="symbol" size="1">
+			<digest>
+				Record quantize grid
+			</digest>
+			<description>
+				The grid that recorded onsets and releases are rounded to, as a note value: <i>1/16</i> (default), <i>1/8</i>, <i>1/32</i>, <i>1/12</i> (triplet eighths), or a number of quarter notes. Each note lasts at least one step. Coarser grids give cleaner notation of a loose performance
+			</description>
+		</attribute>
+		<attribute name="split" get="1" set="1" type="int" size="1">
+			<digest>
+				Record split key
+			</digest>
+			<description>
+				Recorded keys below this MIDI key go to part 2, the others to part 1, when the score has two parts or more (default 60, middle C goes to part 1). 0 puts everything in part 1. Not used for <m>midi</m> messages that name a part
+			</description>
+		</attribute>
+		<attribute name="recordwindow" get="1" set="1" type="int" size="1">
+			<digest>
+				Bars shown while recording
+			</digest>
+			<description>
+				While recording, only the last this many bars are engraved and shown (default 8), so each update takes the same time however long the take is. 0 shows the whole score, which becomes slower to update as it grows. The whole score is shown again after <m>record 0</m>. Without a time signature a bar counts as four quarters
+			</description>
+		</attribute>
+		<attribute name="recordwait" get="1" set="1" type="int" size="1">
+			<digest>
+				Recording starts at the first note
+			</digest>
+			<description>
+				When on (default), the time of a recording starts at the first note played, which then falls on the first beat. When off, it starts at <m>record 1</m>
+			</description>
+		</attribute>
+		<attribute name="follow" get="1" set="1" type="int" size="1">
+			<digest>
+				Scroll to follow the cursor
+			</digest>
+			<description>
+				When on (default), the view scrolls to keep the playback cursor visible
+			</description>
+		</attribute>
+
+		<attribute name="highlight" get="1" set="1" type="int" size="1">
+			<digest>
+				Highlight notes under the cursor
+			</digest>
+			<description>
+				When on (default), the notes sounding at the playback cursor are drawn in <at>highlightcolor</at>
+			</description>
+		</attribute>
+
+		<!-- Scrollbar -->
+
+		<attribute name="scrollbars" get="1" set="1" type="int" size="1">
+			<digest>
+				Show scrollbars and zoom box
+			</digest>
+			<description>
+				When on (default), shows a vertical scrollbar on the right, a horizontal scrollbar at the bottom and the zoom slider in the bottom right corner. The mouse wheel scrolls and option + wheel zooms either way
+			</description>
+		</attribute>
+
+		<attribute name="scrollbarcolor" get="1" set="1" type="float" size="4">
+			<digest>
+				Scrollbar background color
+			</digest>
+			<description>
+				Color of the scrollbar tracks (as in <o>rs.waveform</o>)
+			</description>
+		</attribute>
+
+		<attribute name="scrollknobcolor" get="1" set="1" type="float" size="4">
+			<digest>
+				Scrollbar knob color
+			</digest>
+			<description>
+				Color of the scrollbar knobs
+			</description>
+		</attribute>
+
+		<attribute name="scrollknobhovercolor" get="1" set="1" type="float" size="4">
+			<digest>
+				Scrollbar knob hover color
+			</digest>
+			<description>
+				Color of a scrollbar knob while the mouse is over its scrollbar
+			</description>
+		</attribute>
+
+		<attribute name="zoomboxcolor" get="1" set="1" type="float" size="4">
+			<digest>
+				Zoom slider background color
+			</digest>
+			<description>
+				Background color of the zoom slider
+			</description>
+		</attribute>
+
+		<attribute name="zoomrailcolor" get="1" set="1" type="float" size="4">
+			<digest>
+				Zoom rail color (left of knob)
+			</digest>
+			<description>
+				Color of the zoom slider's rail to the left of the knob
+			</description>
+		</attribute>
+
+		<attribute name="zoomtrackcolor" get="1" set="1" type="float" size="4">
+			<digest>
+				Zoom rail color (right of knob)
+			</digest>
+			<description>
+				Color of the zoom slider's rail to the right of the knob
+			</description>
+		</attribute>
+
+		<attribute name="zoomknobcolor" get="1" set="1" type="float" size="4">
+			<digest>
+				Zoom knob color
+			</digest>
+			<description>
+				Color of the zoom slider's knob
+			</description>
+		</attribute>
+
+		<attribute name="zoomknobbordercolor" get="1" set="1" type="float" size="4">
+			<digest>
+				Zoom knob border color
+			</digest>
+			<description>
+				Color of the zoom slider knob's border
+			</description>
+		</attribute>
+
+		<!-- Color -->
+
+		<attribute name="bgcolor" get="1" set="1" type="float" size="4">
+			<digest>
+				Background color
+			</digest>
+			<description>
+				Color around and between the pages
+			</description>
+		</attribute>
+
+		<attribute name="pagecolor" get="1" set="1" type="float" size="4">
+			<digest>
+				Page color
+			</digest>
+			<description>
+				Color of the paper
+			</description>
+		</attribute>
+
+		<attribute name="inkcolor" get="1" set="1" type="float" size="4">
+			<digest>
+				Ink color
+			</digest>
+			<description>
+				Color of the notation
+			</description>
+		</attribute>
+
+		<attribute name="cursorcolor" get="1" set="1" type="float" size="4">
+			<digest>
+				Cursor color
+			</digest>
+			<description>
+				Color of the playback cursor line
+			</description>
+		</attribute>
+
+		<attribute name="highlightcolor" get="1" set="1" type="float" size="4">
+			<digest>
+				Sounding note color
+			</digest>
+			<description>
+				Color of the notes under the playback cursor when <at>highlight</at> is on
+			</description>
+		</attribute>
+
+		<attribute name="selectioncolor" get="1" set="1" type="float" size="4">
+			<digest>
+				Clicked note color
+			</digest>
+			<description>
+				Color of the note or rest last clicked or chosen with <m>select</m>
+			</description>
+		</attribute>
+	</attributelist>
+
+	<!--EXAMPLE-->
+	<examplelist>
+		<example img="" caption="" />
+	</examplelist>
+
+	<!--SEEALSO-->
+	<seealsolist>
+		<seealso name="rs.belle" />
+		<seealso name="rs.waveform" />
+		<seealso name="nslider" />
+	</seealsolist>
+
+	<misc name="Discussion">
+		<entry name="Display">
+			<description>
+				The score is shown as pages one under the other on the <at>bgcolor</at> background. Each page is as wide as the view (the box minus the scrollbars) at zoom 0 and at most about as high; pages end where their music ends. <at>scale</at> sets how large the notation is engraved, <at>zoom</at> magnifies the result. Engraving happens on a background thread shared by all <o>rs.verovio</o> objects: while it runs the previous result stays on screen, and requests that arrive meanwhile are combined, so only the latest state is engraved
+			</description>
+		</entry>
+
+		<entry name="Note Entry">
+			<description>
+				Note entry messages build a score of their own, kept in the object, starting with an empty one-part score. Each part is a sequence: every <m>note</m> or <m>rest</m> is added after the part's previous one. Parts shorter than the longest are filled with rests. The score is engraved 30 ms after the last message, so a burst of messages (e.g. a message box with many comma-separated messages) is engraved once. Note entry messages may come from the scheduler thread. A complete example:
+				<br/><m>newscore 2, time 3 4, keysig -1, note 1 1/4 F4 A4 mf (, note 1 1/8 Bb4, note 1 1/8 C5, note 1 1/4 D5 ), rest 2 1/4, note 2 1/2 F3 tenuto p</m>
+				<br/>Tuplets are recognized from the durations: notes that leave the binary grid are bracketed until they come back to it, e.g. three times <i>1/12</i>, or <i>1/12</i> and <i>1/6</i>. Different tuplets that overlap in one beat are written as incomplete tuplets. Without a time signature the music can still be broken into lines wherever all parts start a note together
+				<br/>Not available in note entry: nested tuplets, fermatas and hairpins. In a chord with two notes on the same line or space (<i>C4 Cq4</i>), ties may join the wrong ones
+			</description>
+		</entry>
+
+		<entry name="Recording">
+			<description>
+				Recording turns played notes into notation: start a metronome at <at>tempo</at>, send <m>record 1</m>, play (<o>notein</o> → <o>pack 0 0</o> → <m>midi</m>), and send <m>record 0</m>. Onsets and releases are rounded to <at>quantize</at>. Each part's timeline is cut wherever one of its notes starts or ends; every stretch becomes a chord of the notes sounding there, tied on where a note continues, or a rest. So a melody over a held bass note appears as chords with tied bass notes, in one voice per staff. A key struck again right where it was released starts a new note, not a tie. Durations that cross barlines or have no single note value are split and tied, and eighths and shorter are beamed by beat. Recording appends to the built score: send <m>newscore</m> and <m>time</m> first for a fresh take. Updates during recording are engraved as fast as the engraver allows (about every grid step); with a long score shown whole they lag behind the playing, which <at>recordwindow</at> avoids. The sustain pedal is not read, and there is no tempo tracking: play to the click
+			</description>
+		</entry>
+
+		<entry name="Mouse Interaction">
+			<description>
+				• Click a note or rest to send <m>click note</m> ... or <m>click rest</m> ... and draw it in <at>selectioncolor</at>; clicking elsewhere in the score sends <m>click none</m>
+				<br/>• The mouse wheel, or a swipe on a trackpad, scrolls the view vertically and horizontally
+				<br/>• Option + mouse wheel zooms in and out around the mouse position
+				<br/>• Drag a scrollbar knob to scroll; click a scrollbar beside its knob to jump most of a view, hold to keep going
+				<br/>• Drag the zoom knob, or click its rail, to change <at>zoom</at>
+			</description>
+		</entry>
+
+		<entry name="Limits">
+			<description>
+				Parts that have different meters at the same time (MusicXML <i>non-controlling</i> measures) cannot be read: Verovio does not support them, and <m>error</m> says so. Quarter tones are the finest pitch steps reported; other microtonal accidentals are drawn, but their key is rounded and their pitch name contains a question mark. A score that was read cannot be edited: note entry and recording work on the object's own built score
+			</description>
+		</entry>
+
+		<entry name="Credits">
+			<description>
+				Engraving by Verovio (RISM Digital Center), under the GNU Lesser General Public License, version 3 or later, with small patches for tuplets, quarter tones and unusual meters. Fonts: Leipzig, Bravura (Steinberg) and Tinos, under the SIL Open Font License. The license texts are inside the external (Contents/Resources/verovio)
+			</description>
+		</entry>
+	</misc>
+</c74object>

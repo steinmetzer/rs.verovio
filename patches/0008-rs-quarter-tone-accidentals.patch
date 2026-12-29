@@ -1,0 +1,27 @@
+diff --git a/libmei/addons/att.cpp b/libmei/addons/att.cpp
+index e26c260..03572d0 100644
+--- a/libmei/addons/att.cpp
++++ b/libmei/addons/att.cpp
+@@ -970,18 +970,14 @@ data_ACCIDENTAL_GESTURAL Att::AccidentalWrittenToGestural(data_ACCIDENTAL_WRITTE
+         case ACCIDENTAL_WRITTEN_sd: accidGes = ACCIDENTAL_GESTURAL_sd; break;
+         case ACCIDENTAL_WRITTEN_fu: accidGes = ACCIDENTAL_GESTURAL_fu; break;
+         case ACCIDENTAL_WRITTEN_fd: accidGes = ACCIDENTAL_GESTURAL_fd; break;
+-        /* To verified */
+-        case ACCIDENTAL_WRITTEN_nu: accidGes = ACCIDENTAL_GESTURAL_n; break;
+-        /* To verified */
+-        case ACCIDENTAL_WRITTEN_nd: accidGes = ACCIDENTAL_GESTURAL_n; break;
++        case ACCIDENTAL_WRITTEN_nu: accidGes = ACCIDENTAL_GESTURAL_sd; break;
++        case ACCIDENTAL_WRITTEN_nd: accidGes = ACCIDENTAL_GESTURAL_fu; break;
+         /* To verified */
+         case ACCIDENTAL_WRITTEN_1qf: accidGes = ACCIDENTAL_GESTURAL_fu; break;
+         /* To verified */
+         case ACCIDENTAL_WRITTEN_3qf: accidGes = ACCIDENTAL_GESTURAL_fd; break;
+-        /* To verified */
+-        case ACCIDENTAL_WRITTEN_1qs: accidGes = ACCIDENTAL_GESTURAL_su; break;
+-        /* To verified */
+-        case ACCIDENTAL_WRITTEN_3qs: accidGes = ACCIDENTAL_GESTURAL_sd; break;
++        case ACCIDENTAL_WRITTEN_1qs: accidGes = ACCIDENTAL_GESTURAL_sd; break;
++        case ACCIDENTAL_WRITTEN_3qs: accidGes = ACCIDENTAL_GESTURAL_su; break;
+         default: accidGes = ACCIDENTAL_GESTURAL_NONE; break;
+     }
+     return accidGes;

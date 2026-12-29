@@ -1,0 +1,23 @@
+From 283d847ab954908c612d7e24b043c5e5d96f22f3 Mon Sep 17 00:00:00 2001
+From: Arshia Cont <arshiacont@antescofo.com>
+Date: Wed, 23 Dec 2026 17:28:43 +0100
+Subject: [PATCH] Update src/adjusttupletsyfunctor.cpp
+
+Co-authored-by: Laurent Pugin <lxpugin@gmail.com>
+---
+ src/adjusttupletsyfunctor.cpp | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/src/adjusttupletsyfunctor.cpp b/src/adjusttupletsyfunctor.cpp
+index 9d654621f8..cffe41dad3 100644
+--- a/src/adjusttupletsyfunctor.cpp
++++ b/src/adjusttupletsyfunctor.cpp
+@@ -54,7 +54,7 @@ FunctorCode AdjustTupletsYFunctor::VisitTupletEnd(Tuplet *tuplet)
+     this->AdjustTupletBracketY(tuplet, relevantStaff);
+ 
+     this->AdjustTupletNumY(tuplet, relevantStaff);
+-    AdjustEnclosingTupletY(m_doc, tuplet);
++    AdjustTupletsYFunctor::AdjustEnclosingTupletY(m_doc, tuplet);
+ 
+     return FUNCTOR_CONTINUE;
+ }

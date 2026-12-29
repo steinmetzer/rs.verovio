@@ -1,0 +1,124 @@
+diff --git a/src/fraction.cpp b/src/fraction.cpp
+index 6fce0cc..a744bde 100644
+--- a/src/fraction.cpp
++++ b/src/fraction.cpp
+@@ -10,6 +10,9 @@
+ //----------------------------------------------------------------------------
+ 
+ #include <cassert>
++#include <cstdint>
++#include <cstdlib>
++#include <limits>
+ #include <math.h>
+ #include <numeric>
+ 
+@@ -17,6 +20,27 @@
+ 
+ namespace vrv {
+ 
++namespace {
++
++    // Products of 32 bit values are calculated with 64 bits and reduced before they are stored, since the
++    // denominators of combined tuplets (3, 5, 7 with short values) easily overflow 32 bits
++    Fraction MakeFraction(int64_t num, int64_t denom)
++    {
++        const int64_t gcdVal = std::gcd(num, denom);
++        if (gcdVal > 1) {
++            num /= gcdVal;
++            denom /= gcdVal;
++        }
++        // not representable: keep the closest value
++        while ((std::abs(num) > std::numeric_limits<int>::max()) || (std::abs(denom) > std::numeric_limits<int>::max())) {
++            num /= 2;
++            denom /= 2;
++        }
++        return Fraction(static_cast<int>(num), static_cast<int>(denom));
++    }
++
++} // namespace
++
+ //----------------------------------------------------------------------------
+ // Fraction
+ //----------------------------------------------------------------------------
+@@ -44,23 +68,23 @@ Fraction::Fraction(data_DURATION duration)
+ 
+ Fraction Fraction::operator+(const Fraction &other) const
+ {
+-    int num = m_numerator * other.m_denominator + other.m_numerator * m_denominator;
+-    int denom = m_denominator * other.m_denominator;
+-    return Fraction(num, denom);
++    const int64_t num = int64_t(1) * m_numerator * other.m_denominator + int64_t(1) * other.m_numerator * m_denominator;
++    const int64_t denom = int64_t(1) * m_denominator * other.m_denominator;
++    return MakeFraction(num, denom);
+ }
+ 
+ Fraction Fraction::operator-(const Fraction &other) const
+ {
+-    int num = m_numerator * other.m_denominator - other.m_numerator * m_denominator;
+-    int denom = m_denominator * other.m_denominator;
+-    return Fraction(num, denom);
++    const int64_t num = int64_t(1) * m_numerator * other.m_denominator - int64_t(1) * other.m_numerator * m_denominator;
++    const int64_t denom = int64_t(1) * m_denominator * other.m_denominator;
++    return MakeFraction(num, denom);
+ }
+ 
+ Fraction Fraction::operator*(const Fraction &other) const
+ {
+-    int num = m_numerator * other.m_numerator;
+-    int denom = m_denominator * other.m_denominator;
+-    return Fraction(num, denom);
++    const int64_t num = int64_t(1) * m_numerator * other.m_numerator;
++    const int64_t denom = int64_t(1) * m_denominator * other.m_denominator;
++    return MakeFraction(num, denom);
+ }
+ 
+ Fraction Fraction::operator/(const Fraction &other) const
+@@ -69,9 +93,9 @@ Fraction Fraction::operator/(const Fraction &other) const
+         LogDebug("Cannot divide by zero.");
+         return *this;
+     }
+-    int num = m_numerator * other.m_denominator;
+-    int denom = m_denominator * other.m_numerator;
+-    return Fraction(num, denom);
++    const int64_t num = int64_t(1) * m_numerator * other.m_denominator;
++    const int64_t denom = int64_t(1) * m_denominator * other.m_numerator;
++    return MakeFraction(num, denom);
+ }
+ 
+ Fraction Fraction::operator%(const Fraction &other) const
+@@ -82,28 +106,25 @@ Fraction Fraction::operator%(const Fraction &other) const
+     }
+ 
+     // Convert both fractions to common denominator
+-    int commonDenominator = m_denominator * other.m_denominator;
+-    int leftNumerator = m_numerator * other.m_denominator;
+-    int rightNumerator = other.m_numerator * m_denominator;
++    const int64_t commonDenominator = int64_t(1) * m_denominator * other.m_denominator;
++    const int64_t leftNumerator = int64_t(1) * m_numerator * other.m_denominator;
++    const int64_t rightNumerator = int64_t(1) * other.m_numerator * m_denominator;
+ 
+     // Integer quotient
+-    int quotient = leftNumerator / rightNumerator;
++    const int64_t quotient = leftNumerator / rightNumerator;
+ 
+     // Remainder as a fraction
+-    Fraction remainder(leftNumerator - quotient * rightNumerator, commonDenominator);
+-    remainder.Reduce();
+-
+-    return remainder;
++    return MakeFraction(leftNumerator - quotient * rightNumerator, commonDenominator);
+ }
+ 
+ bool Fraction::operator==(const Fraction &other) const
+ {
+-    return m_numerator * other.m_denominator == other.m_numerator * m_denominator;
++    return int64_t(1) * m_numerator * other.m_denominator == int64_t(1) * other.m_numerator * m_denominator;
+ }
+ 
+ std::strong_ordering Fraction::operator<=>(const Fraction &other) const
+ {
+-    return m_numerator * other.m_denominator <=> other.m_numerator * m_denominator;
++    return int64_t(1) * m_numerator * other.m_denominator <=> int64_t(1) * other.m_numerator * m_denominator;
+ }
+ 
+ double Fraction::ToDouble() const

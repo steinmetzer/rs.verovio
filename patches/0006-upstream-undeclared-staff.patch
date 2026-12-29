@@ -1,0 +1,48 @@
+From 7333d20d3adb16491004d4183bb72c01f29b1305 Mon Sep 17 00:00:00 2001
+From: Ed Wei <spm@edwei.com>
+Date: Thu, 17 Dec 2026 01:22:06 -0800
+Subject: [PATCH] MusicXML import: ignore a note or an octave shift on an
+ undeclared staff
+
+A note on a staff number the part does not declare (a <staff>2</staff>
+in a part with one staff) read past the end of the octave shifts. The
+note got an octave from whatever was in memory, and the same file gave
+a different rendering from one load to the next. An octave-shift on
+such a staff wrote past the end.
+
+Both are now dropped with a warning.
+
+Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>
+---
+ src/iomusxmlinput.cpp | 11 ++++++++++-
+ 1 file changed, 10 insertions(+), 1 deletion(-)
+
+diff --git a/src/iomusxmlinput.cpp b/src/iomusxmlinput.cpp
+index 6620f7679f..cebcf1c084 100644
+--- a/src/iomusxmlinput.cpp
++++ b/src/iomusxmlinput.cpp
+@@ -2068,6 +2068,11 @@ bool MusicXmlInput::ReadMusicXmlMeasure(
+                 // the notes are not read, but their durations advance the measure time
+                 if (!child.child("chord")) m_durTotal += child.child("duration").text().as_int();
+             }
++            else if (child.child("staff").text().as_int() > nbStaves) {
++                // a note on a staff the part does not declare is dropped
++                LogWarning("MusicXML import: Note in measure {} is ignored, its part has no staff {}", measureNum,
++                    child.child("staff").text().as_int());
++            }
+             else {
+                 this->ReadMusicXmlNote(child, measure, staffOffset, section);
+             }
+@@ -2734,7 +2739,11 @@ void MusicXmlInput::ReadMusicXmlDirection(
+     pugi::xml_node xmlShift = typeNode.child("octave-shift");
+     if (xmlShift) {
+         const short int staffNum = (!staffNode) ? 1 : staffNode.text().as_int() + staffOffset;
+-        if (HasAttributeWithValue(xmlShift, "type", "stop")) {
++        if ((staffNum < 1) || (staffNum >= static_cast<int>(m_octDis.size()))) {
++            LogWarning("MusicXML import: Octave shift in measure {} is ignored, its part has no staff {}", measureNum,
++                staffNode.text().as_int());
++        }
++        else if (HasAttributeWithValue(xmlShift, "type", "stop")) {
+             m_octDis[staffNum] = 0;
+             for (auto iter = m_controlElements.begin(); iter != m_controlElements.end(); ++iter) {
+                 if (iter->second->Is(OCTAVE)) {

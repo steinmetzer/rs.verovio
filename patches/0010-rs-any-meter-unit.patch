@@ -1,0 +1,28 @@
+--- a/src/layerelement.cpp
++++ b/src/layerelement.cpp
+@@ -743,18 +743,19 @@
+     else if (this->Is(TIMESTAMP_ATTR)) {
+         const TimestampAttr *timestampAttr = vrv_cast<const TimestampAttr *>(this);
+         assert(timestampAttr);
+-        data_DURATION meterUnit = DURATION_4;
+-        if (params.meterSig && params.meterSig->HasUnit()) meterUnit = params.meterSig->GetUnitAsDur();
+-        return timestampAttr->GetTimestampAttrAlignmentDuration(meterUnit);
++        int meterUnit = 4;
++        if (params.meterSig && params.meterSig->HasUnit()) meterUnit = params.meterSig->GetUnit();
++        return timestampAttr->GetTimestampAttrAlignmentDuration(DURATION_4) * Fraction(4, meterUnit);
+     }
+     // We align all full measure element to the current time signature, even the ones that last longer than one measure
+     // If metcon is false, then the duration will remain 0 because it cannot be determined
+     else if (params.metcon && this->IsAnyOf(std::array{ HALFMRPT, MREST, MULTIREST, MRPT, MRPT2, MULTIRPT })) {
+-        data_DURATION meterUnit = DURATION_4;
++        // Use the number itself since the unit is not always a duration value (e.g., 4/12)
++        int meterUnit = 4;
+         int meterCount = 4;
+-        if (params.meterSig && params.meterSig->HasUnit()) meterUnit = params.meterSig->GetUnitAsDur();
++        if (params.meterSig && params.meterSig->HasUnit()) meterUnit = params.meterSig->GetUnit();
+         if (params.meterSig && params.meterSig->HasCount()) meterCount = params.meterSig->GetTotalCount();
+-        Fraction duration = Fraction(meterUnit) * meterCount;
++        Fraction duration = Fraction(meterCount, meterUnit);
+         return (this->Is(HALFMRPT)) ? (duration / 2) : duration;
+     }
+     // This is not called with --neume-as-note since otherwise each nc has an aligner

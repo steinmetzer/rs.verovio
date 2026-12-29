@@ -1,0 +1,23 @@
+diff --git a/src/iomusxmlinput.cpp b/src/iomusxmlinput.cpp
+index 9a765dc..e447762 100644
+--- a/src/iomusxmlinput.cpp
++++ b/src/iomusxmlinput.cpp
+@@ -4513,6 +4513,18 @@ void MusicXmlInput::ReadMusicXmlTupletStart(const pugi::xml_node &node, const pu
+         num = tupletStart.select_node("tuplet-actual/tuplet-number").node().text().as_int();
+         numbase = tupletStart.select_node("tuplet-normal/tuplet-number").node().text().as_int();
+     }
++    else if (num > 0 && numbase > 0) {
++        // rs.verovio: time-modification is cumulative; take out the ratios of the enclosing tuplets
++        Fraction ratio(num, numbase);
++        for (const Object *outer = tuplet->GetFirstAncestor(TUPLET); outer; outer = outer->GetFirstAncestor(TUPLET)) {
++            const Tuplet *enclosing = vrv_cast<const Tuplet *>(outer);
++            ratio = ratio * Fraction(std::max(1, enclosing->GetNumbase()), std::max(1, enclosing->GetNum()));
++        }
++        if (tuplet->GetFirstAncestor(TUPLET)) {
++            num = ratio.GetNumerator();
++            numbase = ratio.GetDenominator();
++        }
++    }
+     if (num) tuplet->SetNum(num);
+     if (numbase) tuplet->SetNumbase(numbase);
+     tuplet->SetNumPlace(tuplet->AttTupletVis::StrToStaffrelBasic(tupletStart.attribute("placement").as_string()));

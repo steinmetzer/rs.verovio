@@ -1,0 +1,10 @@
+# Verovio itself: fetched and patched by setup-verovio.sh
+third_party/
+
+# Build output
+build/
+*.mxo
+*.o
+
+.DS_Store
+__pycache__/
